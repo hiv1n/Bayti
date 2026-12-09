@@ -1,8 +1,8 @@
-name: build-apk
+name: Build Bayti
 on:
-  workflow_dispatch:
   push:
     paths: ['BaytiLauncher.zip']
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -10,18 +10,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q BaytiLauncher.zip
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v3
         with:
-          gradle-version: '8.7'
-      - run: gradle -p BaytiLauncher assembleDebug --no-daemon
+          gradle-version: '8.5'
+      - name: Unzip project
+        run: |
+          rm -rf proj && mkdir proj && unzip -q BaytiLauncher.zip -d proj
+          echo "PROJ=$(dirname "$(find proj -name settings.gradle | head -n1)")" >> $GITHUB_ENV
+      - name: Build APK
+        run: cd "$PROJ" && gradle --no-daemon assembleDebug
+      - name: Rename APK
+        run: cp "$PROJ/app/build/outputs/apk/debug/app-debug.apk" BaytiLauncher.apk
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0
-          name: BaytiLauncher 1.0
-          files: BaytiLauncher/app/build/outputs/apk/debug/BaytiLauncher-1.0.apk
+          tag_name: v${{ github.run_number }}
+          name: Bayti v${{ github.run_number }}
+          files: BaytiLauncher.apk
           make_latest: true
